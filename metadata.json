@@ -1,0 +1,6 @@
+{
+  "name": "Rumah Terapi Kretek Mahkota Bekasi",
+  "description": "Katalog layanan pijat pria & wanita, bekam, terapi listrik, dan minyak racikan oleh Ki Slamet di Tambun, Bekasi. Reservasi cepat via WhatsApp, tersedia home service.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

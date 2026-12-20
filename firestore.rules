@@ -1,0 +1,183 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable validation primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(dateStr) {
+      return dateStr is string
+        && dateStr.size() == 10
+        && dateStr.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isCounterValue(val) {
+      return val is int && val >= 0;
+    }
+
+    function isValidStep(nextVal, prevVal) {
+      return nextVal is int && (nextVal == prevVal || nextVal == prevVal + 1);
+    }
+
+    // Validation Blueprint: /stats/summary
+    function isValidStatsSummary(data) {
+      return data.keys().hasAll([
+          'totalVisits',
+          'uniqueVisitors',
+          'waPriaClicks',
+          'waWanitaClicks',
+          'orderClicks',
+          'startedAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'totalVisits',
+          'uniqueVisitors',
+          'waPriaClicks',
+          'waWanitaClicks',
+          'orderClicks',
+          'startedAt',
+          'updatedAt'
+        ])
+        && isCounterValue(data.totalVisits)
+        && isCounterValue(data.uniqueVisitors)
+        && isCounterValue(data.waPriaClicks)
+        && isCounterValue(data.waWanitaClicks)
+        && isCounterValue(data.orderClicks)
+        && isValidDateKey(data.startedAt)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInitialSummary(data) {
+      return data.totalVisits <= 1
+        && data.uniqueVisitors <= 1
+        && data.waPriaClicks <= 1
+        && data.waWanitaClicks <= 1
+        && data.orderClicks <= 1;
+    }
+
+    function isValidSummaryIncrement(next, prev) {
+      return isValidStep(next.totalVisits, prev.totalVisits)
+        && isValidStep(next.uniqueVisitors, prev.uniqueVisitors)
+        && isValidStep(next.waPriaClicks, prev.waPriaClicks)
+        && isValidStep(next.waWanitaClicks, prev.waWanitaClicks)
+        && isValidStep(next.orderClicks, prev.orderClicks);
+    }
+
+    // Validation Blueprint: /stats_daily/{dateKey}
+    function isValidDailyStat(data, dateKey) {
+      return data.keys().hasAll([
+          'date',
+          'visits',
+          'uniqueVisitors',
+          'waPriaClicks',
+          'waWanitaClicks',
+          'orderClicks',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'date',
+          'visits',
+          'uniqueVisitors',
+          'waPriaClicks',
+          'waWanitaClicks',
+          'orderClicks',
+          'updatedAt'
+        ])
+        && isValidDateKey(data.date)
+        && data.date == dateKey
+        && isCounterValue(data.visits)
+        && isCounterValue(data.uniqueVisitors)
+        && isCounterValue(data.waPriaClicks)
+        && isCounterValue(data.waWanitaClicks)
+        && isCounterValue(data.orderClicks)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInitialDaily(data) {
+      return data.visits <= 1
+        && data.uniqueVisitors <= 1
+        && data.waPriaClicks <= 1
+        && data.waWanitaClicks <= 1
+        && data.orderClicks <= 1;
+    }
+
+    function isValidDailyIncrement(next, prev) {
+      return isValidStep(next.visits, prev.visits)
+        && isValidStep(next.uniqueVisitors, prev.uniqueVisitors)
+        && isValidStep(next.waPriaClicks, prev.waPriaClicks)
+        && isValidStep(next.waWanitaClicks, prev.waWanitaClicks)
+        && isValidStep(next.orderClicks, prev.orderClicks);
+    }
+
+    // Aggregate public counters (non-PII): strictly append/increment by 1 only
+    match /stats/{statId} {
+      allow get: if isValidId(statId) && statId == 'summary';
+      allow list: if false;
+      allow create: if isValidId(statId)
+        && statId == 'summary'
+        && isValidStatsSummary(incoming())
+        && isValidInitialSummary(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidStatsSummary(incoming())
+        && isValidId(statId)
+        && statId == 'summary'
+        && incoming().startedAt == existing().startedAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'totalVisits',
+          'uniqueVisitors',
+          'waPriaClicks',
+          'waWanitaClicks',
+          'orderClicks',
+          'updatedAt'
+        ])
+        && isValidSummaryIncrement(incoming(), existing());
+      allow delete: if false;
+    }
+
+    match /stats_daily/{dateKey} {
+      allow get: if isValidDateKey(dateKey);
+      allow list: if isValidDateKey(existing().date);
+      allow create: if isValidDateKey(dateKey)
+        && isValidDailyStat(incoming(), dateKey)
+        && isValidInitialDaily(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidDailyStat(incoming(), dateKey)
+        && isValidDateKey(dateKey)
+        && incoming().date == existing().date
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'visits',
+          'uniqueVisitors',
+          'waPriaClicks',
+          'waWanitaClicks',
+          'orderClicks',
+          'updatedAt'
+        ])
+        && isValidDailyIncrement(incoming(), existing());
+      allow delete: if false;
+    }
+
+    // Connectivity probe document (read-only)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+  }
+}

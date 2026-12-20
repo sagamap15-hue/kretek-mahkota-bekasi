@@ -1,0 +1,110 @@
+{
+  "entities": {
+    "StatsSummary": {
+      "title": "StatsSummary",
+      "description": "Aggregate non-PII counter document tracking total website visits, unique browser visitors, and WhatsApp clicks since tracking began.",
+      "type": "object",
+      "properties": {
+        "totalVisits": {
+          "type": "integer",
+          "description": "Cumulative website session visits (>= 0)."
+        },
+        "uniqueVisitors": {
+          "type": "integer",
+          "description": "Cumulative unique first-time browser visitors (>= 0)."
+        },
+        "waPriaClicks": {
+          "type": "integer",
+          "description": "Cumulative clicks to Pria (Ki Slamet) WhatsApp number."
+        },
+        "waWanitaClicks": {
+          "type": "integer",
+          "description": "Cumulative clicks to Wanita (Ibu Yuni) WhatsApp number."
+        },
+        "orderClicks": {
+          "type": "integer",
+          "description": "Cumulative clicks sending cart orders via WhatsApp."
+        },
+        "startedAt": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Immutable YYYY-MM-DD date when tracking started."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest counter update."
+        }
+      },
+      "required": [
+        "totalVisits",
+        "uniqueVisitors",
+        "waPriaClicks",
+        "waWanitaClicks",
+        "orderClicks",
+        "startedAt",
+        "updatedAt"
+      ]
+    },
+    "DailyStat": {
+      "title": "DailyStat",
+      "description": "Daily non-PII aggregate counter document keyed by YYYY-MM-DD for trend chart visualization.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Immutable YYYY-MM-DD date matching document ID."
+        },
+        "visits": {
+          "type": "integer",
+          "description": "Total visits on this date (>= 0)."
+        },
+        "uniqueVisitors": {
+          "type": "integer",
+          "description": "Unique browser visitors on this date (>= 0)."
+        },
+        "waPriaClicks": {
+          "type": "integer",
+          "description": "Pria WhatsApp clicks on this date."
+        },
+        "waWanitaClicks": {
+          "type": "integer",
+          "description": "Wanita WhatsApp clicks on this date."
+        },
+        "orderClicks": {
+          "type": "integer",
+          "description": "Cart order WhatsApp clicks on this date."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update for this date."
+        }
+      },
+      "required": [
+        "date",
+        "visits",
+        "uniqueVisitors",
+        "waPriaClicks",
+        "waWanitaClicks",
+        "orderClicks",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/stats/{statId}": {
+      "schema": { "$ref": "#/entities/StatsSummary" },
+      "description": "Single aggregate summary document stored strictly at /stats/summary."
+    },
+    "/stats_daily/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyStat" },
+      "description": "Per-day aggregate visit and WhatsApp click stats keyed by YYYY-MM-DD."
+    }
+  }
+}
