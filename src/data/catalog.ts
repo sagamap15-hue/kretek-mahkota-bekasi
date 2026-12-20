@@ -21,6 +21,9 @@ export const IMAGES = {
   // Foto gabungan kedua minyak racikan (untuk bagian info minyak)
   oilDuo: "/assets/aistudio/1457211a-1b9a-4aa5-a72a-92592b646f94_b0bca753.jpeg",
 
+  // Foto ruangan/tempat terapi untuk bagian alamat & kontak
+  locationPhoto: "/assets/aistudio/e8c762be-8128-42b1-8f09-c8c22aa8cc0a_16ec82df.jpeg",
+
   // Foto tiap layanan pijat & produk minyak racikan (ganti di sini jika mau update foto)
   services: {
     "pria-pijat-tradisional": "/src/assets/images/real_tradisional_1797688726256.jpg",

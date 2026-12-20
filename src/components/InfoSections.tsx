@@ -169,17 +169,17 @@ export function ContactAndFooter({
       >
         <div className="max-w-6xl mx-auto px-4 md:px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
-            {/* Poster resmi dengan logo & alamat */}
+            {/* Foto tempat terapi */}
             <div className="lg:col-span-5 flex flex-col">
-              <div className="flex-1 rounded-3xl overflow-hidden bg-[#271f72] border border-[#453d96] shadow-md flex items-center justify-center">
+              <div className="flex-1 rounded-3xl overflow-hidden bg-[#221d54] border border-[#453d96] shadow-md aspect-[4/5] lg:aspect-auto lg:min-h-[420px] max-h-[500px] flex items-center justify-center">
                 {!posterFailed ? (
                   <img
-                    src={IMAGES.logoPoster}
-                    alt="Poster resmi Rumah Terapi Kretek Mahkota Bekasi dengan logo dan alamat lengkap"
+                    src={IMAGES.locationPhoto}
+                    alt="Suasana ruang terapi di Rumah Terapi Kretek Mahkota Bekasi, Mangun Jaya, Tambun"
                     loading="lazy"
                     referrerPolicy="no-referrer"
                     onError={() => setPosterFailed(true)}
-                    className="w-full h-full object-contain max-h-[460px]"
+                    className="w-full h-full object-cover object-[50%_38%]"
                   />
                 ) : (
                   <div className="p-8 text-center text-white">
